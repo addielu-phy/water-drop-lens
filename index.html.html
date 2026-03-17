@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>水滴微透鏡互動模擬（薄透鏡公式版）</title>
+  <style>
+    :root {
+      --grid-size: 18px;
+      --grid-line: 1px;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "Noto Sans TC", sans-serif;
+      margin: 0;
+      padding: 1.5rem;
+      background: #f4f7fb;
+      color: #222;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 0.2rem;
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      margin-top: 1.2rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .panel {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 1rem 1.3rem;
+      box-shadow: 0 8px 18px rgba(15, 35, 90, 0.07);
+      margin-bottom: 1rem;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .slider-wrapper {
+      flex: 1 1 260px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .value-badge {
+      display: inline-block;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      background: #e6f0ff;
+      color: #174ea6;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-left: 0.3rem;
+    }
+
+    .hint {
+      font-size: 0.85rem;
+      color: #666;
+      margin-top: 0.25rem;
+    }
+
+    .sim-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      justify-content: center;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    .view {
+      flex: 1 1 280px;
+      min-width: 260px;
+      text-align: center;
+    }
+
+    .view-title {
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .grid {
+      width: 260px;
+      height: 260px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right,
+          rgba(0, 0, 0, 0.18) var(--grid-line), transparent var(--grid-line)),
+        linear-gradient(to bottom,
+          rgba(0, 0, 0, 0.18) var(--grid-line), transparent var(--grid-line));
+      background-size: var(--grid-size) var(--grid-size);
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    }
+
+    .droplet-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 260px;
+    }
+
+    .droplet {
+      position: relative;
+      border-radius: 50%;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background:
+        radial-gradient(circle at 25% 20%, #ffffff 0, #e3f6ff 30%, #9ed9ff 65%, #5aa7ff 100%);
+      box-shadow:
+        0 10px 20px rgba(30, 64, 175, 0.35),
+        0 0 0 2px rgba(59, 130, 246, 0.5);
+      transition: width 0.25s ease, height 0.25s ease;
+    }
+
+    .droplet::after {
+      content: "";
+      position: absolute;
+      top: 12%;
+      left: 20%;
+      width: 30%;
+      height: 25%;
+      background: radial-gradient(circle at 20% 20%, #ffffff, transparent 60%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .grid-magnified {
+      width: 260px;
+      height: 260px;
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right,
+          rgba(0, 0, 0, 0.18) var(--grid-line), transparent var(--grid-line)),
+        linear-gradient(to bottom,
+          rgba(0, 0, 0, 0.18) var(--grid-line), transparent var(--grid-line));
+      background-size: var(--grid-size) var(--grid-size);
+      transform-origin: center center;
+      transition: transform 0.2s ease-out;
+      opacity: 0.9;
+    }
+
+    .info-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 0.6rem;
+      font-size: 0.9rem;
+    }
+
+    .info-chip {
+      background: #eef2ff;
+      color: #312e81;
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.25rem;
+    }
+
+    .info-chip span.value {
+      font-weight: 700;
+    }
+
+    .calc-panel {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+        Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      background: #0f172a;
+      color: #e5e7eb;
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .note {
+      font-size: 0.8rem;
+      color: #6b7280;
+      margin-top: 0.4rem;
+    }
+
+    @media (max-width: 720px) {
+      .grid,
+      .grid-magnified {
+        width: 220px;
+        height: 220px;
+      }
+      .droplet-wrapper {
+        height: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="panel">
+      <h1>水滴微透鏡模擬器（薄透鏡公式 + 固定物距）</h1>
+      <p class="hint">
+        拖曳滑桿調整「水滴直徑」，右側以薄透鏡公式計算焦距與放大率，示意水滴在方格紙上的放大效果。
+      </p>
+
+      <div class="control-row">
+        <div class="slider-wrapper">
+          <label for="diameterSlider">
+            水滴直徑 D（mm）
+            <span class="value-badge"><span id="diameterValue">2.50</span> mm</span>
+          </label>
+          <input
+            id="diameterSlider"
+            type="range"
+            min="0.5"
+            max="5"
+            step="0.1"
+            value="2.5"
+          />
+          <div class="hint">
+            範圍 0.5–5 mm：較小的水滴（靠左）曲率較大，預期焦距較短、放大率較大。
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-row">
+        <div class="view">
+          <div class="view-title">原始方格（未經放大）</div>
+          <div class="grid"></div>
+        </div>
+
+        <div class="view">
+          <div class="view-title">水滴下看到的方格（模擬放大）</div>
+          <div class="droplet-wrapper">
+            <div id="droplet" class="droplet">
+              <div id="gridMagnified" class="grid-magnified"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-row">
+        <div class="info-chip">
+          焦距 <span>f</span>：
+          <span class="value" id="fValue">1.92</span> mm
+        </div>
+        <div class="info-chip">
+          物距 <span>d<sub>o</sub></span>（固定）：
+          <span class="value" id="doValue">0.20</span> mm
+        </div>
+        <div class="info-chip">
+          像距 <span>d<sub>i</sub></span>：
+          <span class="value" id="diValue">-0.23</span> mm
+        </div>
+        <div class="info-chip">
+          放大率 <span>M = |d<sub>i</sub>/d<sub>o</sub>|</span>：
+          <span class="value" id="magValue">1.15</span> ×
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>薄透鏡模型與計算過程</h2>
+      <div id="calcPanel" class="calc-panel"></div>
+      <div class="note">
+        ※ 模型假設：水滴近似為對稱雙凸薄透鏡，折射率 n ≈ 1.33，物距 d<sub>o</sub> 固定為
+        0.20 mm（像素到水滴的距離）。此為教學用近似，用來說明「水滴越小 → 曲率越大 → 焦距越短 → 放大率越大」的關係，實際情況還會受到水滴精確形狀、接觸角等因素影響。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const slider = document.getElementById("diameterSlider");
+    const diameterValue = document.getElementById("diameterValue");
+    const fValue = document.getElementById("fValue");
+    const doValue = document.getElementById("doValue");
+    const diValue = document.getElementById("diValue");
+    const magValue = document.getElementById("magValue");
+    const droplet = document.getElementById("droplet");
+    const gridMagnified = document.getElementById("gridMagnified");
+    const calcPanel = document.getElementById("calcPanel");
+
+    const D_MIN = parseFloat(slider.min);
+    const D_MAX = parseFloat(slider.max);
+    const DROPLET_MIN_PX = 80;
+    const DROPLET_MAX_PX = 220;
+
+    // 光學參數
+    const n = 1.33;          // 水的折射率
+    const do_mm = 0.20;      // 物距（固定 mm）
+    doValue.textContent = do_mm.toFixed(2);
+
+    function update() {
+      const D = parseFloat(slider.value); // 水滴直徑 (mm)
+      diameterValue.textContent = D.toFixed(2);
+
+      // 1. 用水滴直徑估算焦距 f
+      //   水滴視為對稱雙凸透鏡，R1 = R, R2 = -R, R ≈ D/2
+      //   1/f = (n - 1) * (1/R1 - 1/R2) = (n - 1) * (2/R)
+      //   但 R ≈ D/2，代入得 1/f = (n - 1) * 4 / D
+      //   ⇒ f = D / [4 (n - 1)]
+      const f_mm = D / (4 * (n - 1));
+      fValue.textContent = f_mm.toFixed(2);
+
+      // 2. 薄透鏡公式：1/f = 1/do + 1/di
+      //    求 di
+      const inv_f = 1 / f_mm;
+      const inv_do = 1 / do_mm;
+      const inv_di = inv_f - inv_do;
+      const di_mm = 1 / inv_di; // 通常為負值（虛像）
+      diValue.textContent = di_mm.toFixed(3);
+
+      // 3. 放大率 M = -di/do，這裡取絕對值顯示倍率大小
+      let M = Math.abs(di_mm / do_mm);
+      // 限制顯示範圍避免畫面太誇張
+      M = Math.max(1, Math.min(M, 8));
+      magValue.textContent = M.toFixed(2);
+
+      // 4. 視覺呈現
+      const t = (D - D_MIN) / (D_MAX - D_MIN);
+      const dropletSize =
+        DROPLET_MIN_PX + t * (DROPLET_MAX_PX - DROPLET_MIN_PX);
+      droplet.style.width = dropletSize + "px";
+      droplet.style.height = dropletSize + "px";
+
+      gridMagnified.style.transform = `scale(${M})`;
+
+      // 5. 顯示計算過程
+      const R_mm = D / 2;
+      const calcText = [
+        "1. 由水滴直徑估算曲率與焦距",
+        "   將水滴視為對稱雙凸透鏡，折射率 n ≈ " + n.toFixed(2),
+        "   半徑 R ≈ D / 2 = " + D.toFixed(2) + " / 2 = " + R_mm.toFixed(2) + " mm",
+        "",
+        "   薄透鏡公式：  1/f = (n - 1)(1/R1 - 1/R2)",
+        "   對稱雙凸：    R1 = R,  R2 = -R",
+        "   ⇒ 1/f = (n - 1) * (2/R)",
+        "   又因 R ≈ D/2 ⇒ 1/f = (n - 1) * 4 / D",
+        "      f = D / [4 (n - 1)]",
+        "",
+        "   代入 D = " + D.toFixed(2) + " mm,  (n - 1) = " + (n - 1).toFixed(2),
+        "   ⇒ f ≈ " + f_mm.toFixed(2) + " mm",
+        "",
+        "2. 物距固定 d_o = " + do_mm.toFixed(2) + " mm",
+        "   薄透鏡成像公式：  1/f = 1/d_o + 1/d_i",
+        "",
+        "   1/d_i = 1/f - 1/d_o",
+        "         = " + (1/f_mm).toFixed(3) + " - " + (1/do_mm).toFixed(3),
+        "         = " + inv_di.toFixed(3),
+        "   ⇒ d_i ≈ " + di_mm.toFixed(3) + " mm  （負值代表虛像，位在物體同側）",
+        "",
+        "3. 放大率 M",
+        "   M = - d_i / d_o",
+        "     = - (" + di_mm.toFixed(3) + " / " + do_mm.toFixed(2) + ")",
+        "     ≈ " + (di_mm / do_mm).toFixed(2),
+        "",
+        "   在畫面上，我們取 |M| 作為倍率大小：",
+        "   |M| ≈ " + M.toFixed(2) + " 倍",
+        "",
+        "   這表示：當水滴直徑變小時，焦距 f 變短，",
+        "   在同一個物距 d_o 下，虛像距離 |d_i| 增加，",
+        "   因此放大率 |M| 變大，看到的方格被放大得更多。"
+      ].join("\n");
+
+      calcPanel.textContent = calcText;
+    }
+
+    slider.addEventListener("input", update);
+    update();
+  </script>
+</body>
+</html>
